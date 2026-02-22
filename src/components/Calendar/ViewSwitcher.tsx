@@ -19,9 +19,8 @@ const ViewSwitcher: React.FC<ViewSwitcherProps> = ({ currentView, onViewChange }
         <button
           key={view.type}
           onClick={() => onViewChange(view.type)}
-          className={`relative px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-            currentView === view.type ? 'text-white' : 'text-gray-600 hover:text-gray-900'
-          }`}
+          className={`relative px-4 py-2 text-sm font-medium rounded-lg transition-colors ${currentView === view.type ? 'text-white' : 'text-gray-600 hover:text-gray-900'
+            }`}
         >
           {currentView === view.type && (
             <motion.div

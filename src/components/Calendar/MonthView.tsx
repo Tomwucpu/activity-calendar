@@ -19,9 +19,8 @@ const MonthView: React.FC<MonthViewProps> = ({ days, onDateClick, onEventClick }
         {WEEKDAYS.map((day, index) => (
           <div
             key={day}
-            className={`py-3 text-center text-sm font-medium ${
-              index >= 5 ? 'text-red-400' : 'text-gray-600'
-            }`}
+            className={`py-3 text-center text-sm font-medium ${index >= 5 ? 'text-red-400' : 'text-gray-600'
+              }`}
           >
             {day}
           </div>
@@ -45,10 +44,10 @@ const MonthView: React.FC<MonthViewProps> = ({ days, onDateClick, onEventClick }
               <div className="flex justify-between items-start mb-1">
                 <span
                   className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm
-                    ${dayInfo.isToday 
-                      ? 'bg-primary-600 text-white font-semibold' 
-                      : dayInfo.isCurrentMonth 
-                        ? 'text-gray-900' 
+                    ${dayInfo.isToday
+                      ? 'bg-primary-600 text-white font-semibold'
+                      : dayInfo.isCurrentMonth
+                        ? 'text-gray-900'
                         : 'text-gray-400'
                     }`}
                 >
@@ -73,7 +72,7 @@ const MonthView: React.FC<MonthViewProps> = ({ days, onDateClick, onEventClick }
                     }}
                     className={`px-2 py-1 text-xs rounded truncate cursor-pointer
                       ${isCheckedInOnDate(event, formatDate(dayInfo.date)) ? 'opacity-60 line-through' : ''}`}
-                    style={{ 
+                    style={{
                       backgroundColor: `${event.color}20`,
                       color: event.color,
                       borderLeft: `3px solid ${event.color}`,

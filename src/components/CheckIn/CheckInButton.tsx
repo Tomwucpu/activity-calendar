@@ -36,22 +36,20 @@ const CheckInButton: React.FC<CheckInButtonProps> = ({
       whileTap={{ scale: canCheckIn || isCheckedIn ? 0.95 : 1 }}
       onClick={handleToggle}
       disabled={!canCheckIn && !isCheckedIn}
-      className={`flex items-center gap-3 px-4 py-2 rounded-xl font-medium transition-all ${
-        isCheckedIn
-          ? 'bg-green-100 text-green-700'
-          : canCheckIn
-            ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            : 'bg-gray-50 text-gray-400 cursor-not-allowed'
-      }`}
+      className={`flex items-center gap-3 px-4 py-2 rounded-xl font-medium transition-all ${isCheckedIn
+        ? 'bg-green-100 text-green-700'
+        : canCheckIn
+          ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          : 'bg-gray-50 text-gray-400 cursor-not-allowed'
+        }`}
     >
       <motion.div
-        className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
-          isCheckedIn
-            ? 'bg-green-500 border-green-500'
-            : canCheckIn
-              ? 'border-gray-300'
-              : 'border-gray-200'
-        }`}
+        className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${isCheckedIn
+          ? 'bg-green-500 border-green-500'
+          : canCheckIn
+            ? 'border-gray-300'
+            : 'border-gray-200'
+          }`}
       >
         {isCheckedIn && (
           <motion.svg
