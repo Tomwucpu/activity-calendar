@@ -176,7 +176,23 @@ const RecordCard: React.FC<{
           </div>
           <span className="text-xs text-gray-400">
             {formatDateTime(record.startTime)}
-            {!isFinished && <span className="ml-1.5 text-amber-500">· 未达标</span>}
+            {!isFinished && record.isCompletedOnTime === false && (() => {
+              if (record.targetWorkSeconds) {
+                const target = record.targetWorkSeconds;
+                const current = record.totalWorkSeconds;
+                const remaining = Math.max(0, target - current);
+                const progress = Math.min(100, Math.round((current / target) * 100));
+                return (
+                  <span className="ml-1.5 text-amber-500 font-medium">
+                    · 未达标 (差{formatDuration(remaining)}, 完成{progress}%)
+                  </span>
+                );
+              }
+              return <span className="ml-1.5 text-amber-500 font-medium">· 未达标</span>;
+            })()}
+            {!isFinished && record.isCompletedOnTime !== false && (
+               <span className="ml-1.5 text-amber-500">· 未达标</span>
+            )}
           </span>
         </div>
 
@@ -195,7 +211,7 @@ const RecordCard: React.FC<{
             className="overflow-hidden"
           >
             <div className="px-4 pb-3 pt-1 border-t border-gray-50">
-              <div className="grid grid-cols-3 gap-2 mb-3">
+              <div className={`grid ${record.mode !== 'countdown' && record.mode !== 'stopwatch' ? 'grid-cols-3' : 'grid-cols-2'} gap-2 mb-3`}>
                 <div className="text-center p-2 rounded-lg bg-blue-50/60">
                   <p className="text-[10px] text-blue-500 font-medium">专注</p>
                   <p className="text-xs font-bold text-blue-700">{formatDuration(record.totalWorkSeconds)}</p>
@@ -204,11 +220,31 @@ const RecordCard: React.FC<{
                   <p className="text-[10px] text-green-500 font-medium">休息</p>
                   <p className="text-xs font-bold text-green-700">{formatDuration(record.totalRestSeconds)}</p>
                 </div>
-                <div className="text-center p-2 rounded-lg bg-purple-50/60">
-                  <p className="text-[10px] text-purple-500 font-medium">轮次</p>
-                  <p className="text-xs font-bold text-purple-700">{record.completedRounds}</p>
-                </div>
+                {record.mode !== 'countdown' && record.mode !== 'stopwatch' && (
+                  <div className="text-center p-2 rounded-lg bg-purple-50/60">
+                    <p className="text-[10px] text-purple-500 font-medium">轮次</p>
+                    <p className="text-xs font-bold text-purple-700">{record.completedRounds}</p>
+                  </div>
+                )}
               </div>
+              
+              {/* Progress details for unmet target sessions */}
+              {!isFinished && record.isCompletedOnTime === false && record.targetWorkSeconds && (() => {
+                 const target = record.targetWorkSeconds;
+                 const current = record.totalWorkSeconds;
+                 const progress = Math.min(100, Math.round((current / target) * 100));
+                 return (
+                   <div className="mb-3 p-2.5 rounded-lg bg-amber-50/50 border border-amber-100/50">
+                     <div className="flex justify-between items-center mb-1.5">
+                       <span className="text-[10px] font-medium text-amber-600">目标进度 ({progress}%)</span>
+                       <span className="text-[10px] text-amber-500/80">{formatDuration(current)} / {formatDuration(target)}</span>
+                     </div>
+                     <div className="w-full h-1.5 bg-amber-100/50 rounded-full overflow-hidden">
+                       <div className="h-full bg-amber-400 rounded-full" style={{ width: `${progress}%` }} />
+                     </div>
+                   </div>
+                 );
+              })()}
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-gray-400">
                   {formatDateTime(record.startTime)} → {formatDateTime(record.endTime)}

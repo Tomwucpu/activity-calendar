@@ -150,10 +150,11 @@ const FocusPage: React.FC<FocusPageProps> = ({ onBack, events, onCheckIn }) => {
           completedRounds: sessionStats.completedRounds,
           mode: sessionStats.mode,
           isCompletedOnTime: sessionStats.isCompletedOnTime,
+          targetWorkSeconds: sessionStats.targetWorkSeconds,
           tag: sessionStats.tag,
           linkedActivityId: sessionStats.linkedActivityId,
           linkedActivityTitle: linkedActivity?.title,
-          status: phase === 'finished' ? 'finished' : 'abandoned',
+          status: (phase === 'finished' && sessionStats.isCompletedOnTime !== false) ? 'finished' : 'abandoned',
         });
       }
 

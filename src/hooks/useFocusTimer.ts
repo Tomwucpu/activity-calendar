@@ -15,6 +15,7 @@ export interface FocusSessionStats {
   completedRounds: number; // 完成的轮次数
   mode: "pomodoro" | "countdown" | "stopwatch"; // 专注模式
   isCompletedOnTime?: boolean; // 是否按时完成（对倒计时/番茄钟有效）
+  targetWorkSeconds?: number; // 目标工作秒数 (记录一开始设定的目标时间)
   tag?: string; // 专注标签
   linkedActivityId?: string; // 关联活动 ID
 }
@@ -253,6 +254,7 @@ export function useFocusTimer(): UseFocusTimerReturn {
         completedRounds: 0,
         mode,
         isCompletedOnTime: false,
+        targetWorkSeconds: mode === "stopwatch" ? undefined : workSecs,
         tag,
         linkedActivityId,
       });
@@ -324,51 +326,63 @@ export function useFocusTimer(): UseFocusTimerReturn {
 
     // 如果当前是暂停中，累加暂停时间
     const finalPauseAdd = phaseRef.current === "paused" ? pauseDuration : 0;
+    
+    // 如果是暂停恢复的停止，真正的所在 phase 是由于点击了停止才退出了 working/resting
+    // 所以需要用 phaseBeforePause 或者从前序状态推断
+    const actualPhase = phaseRef.current === "paused" && phaseBeforePause ? phaseBeforePause : phaseRef.current;
 
-    setSessionStats((prev) => {
-      const isShortSession = prev.totalWorkSeconds < 180;
-      let completedOnTime = prev.isCompletedOnTime;
-      
-      if (!isShortSession) {
-        if (autoCompleted) {
-          completedOnTime = true;
-        } else if (prev.mode === 'stopwatch') {
-           // 正计时只要超过3分钟被用户手动停止就算完成了目标
-          completedOnTime = true;
-        } else {
-           // 番茄/倒计时手动提前停止的：
-           completedOnTime = false;
-        }
-      }
-
-      const updatedStats = {
-        ...prev,
-        endTime: new Date(),
-        totalPauseSeconds: prev.totalPauseSeconds + finalPauseAdd,
-        isCompletedOnTime: completedOnTime,
-      };
-
-      // 专注工作时长 >= 180秒（3分钟）才记录累计时长
-      if (!isShortSession) {
-        setTodayTotalSeconds((t) => {
-          const newTotal = t + updatedStats.totalWorkSeconds;
-          saveTodayRecord(newTotal);
-          return newTotal;
-        });
-        setPhase("finished");
-        phaseRef.current = "finished";
+    // 直接通过 ref 获取最新的状态，而不是在 updater 函数内部
+    const prev = sessionStatsRef.current;
+    
+    const isShortSession = prev.totalWorkSeconds < 180;
+    let completedOnTime = prev.isCompletedOnTime;
+    
+    if (!isShortSession) {
+      if (autoCompleted) {
+        completedOnTime = true;
+      } else if (prev.mode === 'stopwatch') {
+         // 正计时只要超过3分钟被用户手动停止就算完成了目标
+        completedOnTime = true;
       } else {
-        // 不足 3 分钟，进入 abandoned 状态
-        setPhase("abandoned");
-        phaseRef.current = "abandoned";
+         // 番茄/倒计时手动提前停止的：
+         // 如果在休息阶段或专注达到目标之后手动停止，也算达标
+         // 否则在工作倒计时进行中强行结束，算未达标
+         if (actualPhase === 'resting') {
+             completedOnTime = true;
+         } else {
+             completedOnTime = false;
+         }
       }
+    }
 
-      return updatedStats;
-    });
+    const updatedStats = {
+      ...prev,
+      endTime: new Date(),
+      totalPauseSeconds: prev.totalPauseSeconds + finalPauseAdd,
+      isCompletedOnTime: completedOnTime,
+    };
+
+    // 1. 更新会话状态
+    setSessionStats(updatedStats);
+
+    // 2. 只有在此次结束并非过短会话时，才将其计入今日总时长（抽离出纯函数 updater 外，确保只执行一次）
+    if (!isShortSession) {
+      setTodayTotalSeconds((t) => {
+        const newTotal = t + prev.totalWorkSeconds;
+        saveTodayRecord(newTotal);
+        return newTotal;
+      });
+      setPhase("finished");
+      phaseRef.current = "finished";
+    } else {
+      // 不足 3 分钟，进入 abandoned 状态
+      setPhase("abandoned");
+      phaseRef.current = "abandoned";
+    }
 
     setPauseDuration(0);
     setPhaseBeforePause(null);
-  }, [clearTimers, pauseDuration]);
+  }, [clearTimers, pauseDuration, phaseBeforePause]);
 
   /** 重置回 idle 状态 */
   const reset = useCallback(() => {
@@ -422,3 +436,4 @@ export function useFocusTimer(): UseFocusTimerReturn {
     reset,
   };
 }
+

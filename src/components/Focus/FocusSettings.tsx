@@ -25,7 +25,7 @@ interface TimeParts {
 const CUSTOM_TAGS_KEY = 'focus_custom_tags';
 
 /** 预设标签 */
-const DEFAULT_TAGS = ['工作', '学习', '阅读', '写作', '编程', '思考'];
+const DEFAULT_TAGS = ['自律', '工作', '学习', '阅读', '写作', '编程', '思考'];
 
 // ==================== 工具函数 ====================
 
@@ -503,7 +503,7 @@ const FocusSettings: React.FC<FocusSettingsProps> = ({ onStart, todayTotalSecond
   const [workTime, setWorkTime] = useState<TimeParts>({ hours: 0, minutes: 25, seconds: 0 });
   const [restTime, setRestTime] = useState<TimeParts>({ hours: 0, minutes: 5, seconds: 0 });
   const [activePreset, setActivePreset] = useState<number | null>(1); // 默认选中"标准"
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [selectedTag, setSelectedTag] = useState<string | null>('自律');
   const [linkedActivityId, setLinkedActivityId] = useState<string | null>(null);
 
   // 今日已专注时长显示

@@ -119,14 +119,20 @@ const FocusCongrats: React.FC<FocusCongratsProps> = ({
         transition={{ duration: 0.6, ease: 'easeOut' }}
         className="relative"
       >
-        <div className="w-24 h-24 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center shadow-2xl shadow-amber-400/40">
+        <div className={`w-24 h-24 rounded-full flex items-center justify-center shadow-2xl ${
+          sessionStats.isCompletedOnTime === false 
+            ? 'bg-gradient-to-br from-slate-400 to-slate-500 shadow-slate-400/40' 
+            : 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-amber-400/40'
+        }`}>
           <Trophy className="w-12 h-12 text-white" />
         </div>
         {/* 发光效果 */}
         <motion.div
           animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0, 0.5] }}
           transition={{ repeat: Infinity, duration: 2 }}
-          className="absolute inset-0 bg-amber-400/20 rounded-full"
+          className={`absolute inset-0 rounded-full ${
+            sessionStats.isCompletedOnTime === false ? 'bg-slate-400/20' : 'bg-amber-400/20'
+          }`}
         />
       </motion.div>
 
@@ -137,8 +143,12 @@ const FocusCongrats: React.FC<FocusCongratsProps> = ({
         transition={{ delay: 0.3 }}
         className="text-center"
       >
-        <h2 className="text-2xl font-bold text-gray-900 mb-1">🎉 太棒了！</h2>
-        <p className="text-gray-500">你完成了一次高效的专注时段</p>
+        <h2 className={`text-2xl font-bold mb-1 ${sessionStats.isCompletedOnTime === false ? 'text-amber-600' : 'text-gray-900'}`}>
+          {sessionStats.isCompletedOnTime === false ? '⌛ 提前结束' : '🎉 太棒了！'}
+        </h2>
+        <p className="text-gray-500">
+          {sessionStats.isCompletedOnTime === false ? '未达到设定的目标时长' : '你完成了一次高效的专注时段'}
+        </p>
       </motion.div>
 
       {/* 标签、模式与活动关联信息 */}
@@ -216,12 +226,44 @@ const FocusCongrats: React.FC<FocusCongratsProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           {/* 实际专注时长 */}
-          <div className="bg-gradient-to-br from-primary-50 to-blue-50 rounded-xl p-4 border border-primary-100 text-center">
-            <div className="flex items-center justify-center gap-1 text-primary-600 mb-2">
+          <div className={`bg-gradient-to-br from-primary-50 to-blue-50 rounded-xl p-4 border border-primary-100 ${sessionStats.isCompletedOnTime === false && sessionStats.targetWorkSeconds ? 'text-left col-span-2' : 'text-center'}`}>
+            <div className={`flex items-center gap-1 text-primary-600 mb-2 ${sessionStats.isCompletedOnTime === false && sessionStats.targetWorkSeconds ? 'justify-start' : 'justify-center'}`}>
               <Timer className="w-4 h-4" />
               <span className="text-xs font-medium">专注时长</span>
             </div>
-            <p className="text-lg font-bold text-primary-700">{actualFocusStr}</p>
+            
+            {sessionStats.isCompletedOnTime === false && sessionStats.targetWorkSeconds ? (() => {
+               const target = sessionStats.targetWorkSeconds;
+               const current = sessionStats.totalWorkSeconds;
+               const remaining = Math.max(0, target - current);
+               const progress = Math.min(100, Math.round((current / target) * 100));
+               
+               return (
+                 <div className="flex flex-col gap-2">
+                   <div className="flex items-end justify-between">
+                     <p className="text-2xl font-bold text-primary-700">{actualFocusStr}</p>
+                     <p className="text-sm font-semibold text-primary-600 bg-primary-100/50 px-2 py-0.5 rounded-md">完成 {progress}%</p>
+                   </div>
+                   
+                   {/* Progress Bar */}
+                   <div className="w-full h-2 bg-primary-100 rounded-full overflow-hidden">
+                     <motion.div 
+                       initial={{ width: 0 }}
+                       animate={{ width: `${progress}%` }}
+                       transition={{ duration: 1, ease: 'easeOut' }}
+                       className="h-full bg-primary-500 rounded-full"
+                     />
+                   </div>
+                   
+                   <div className="flex justify-between text-[11px] text-primary-500/80 mt-1 font-medium">
+                     <span>目标: {formatDuration(target)}</span>
+                     <span>还差: {formatDuration(remaining)}</span>
+                   </div>
+                 </div>
+               );
+            })() : (
+              <p className="text-lg font-bold text-primary-700">{actualFocusStr}</p>
+            )}
           </div>
 
           {/* 休息时长 */}
@@ -245,13 +287,15 @@ const FocusCongrats: React.FC<FocusCongratsProps> = ({
           </div>
 
           {/* 完成轮次 */}
-          <div className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl p-4 border border-amber-100 text-center">
-            <div className="flex items-center justify-center gap-1 text-amber-600 mb-2">
-              <Trophy className="w-4 h-4" />
-              <span className="text-xs font-medium">完成轮次</span>
+          {sessionStats.mode !== 'countdown' && sessionStats.mode !== 'stopwatch' && (
+            <div className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl p-4 border border-amber-100 text-center">
+              <div className="flex items-center justify-center gap-1 text-amber-600 mb-2">
+                <Trophy className="w-4 h-4" />
+                <span className="text-xs font-medium">完成轮次</span>
+              </div>
+              <p className="text-lg font-bold text-amber-700">{sessionStats.completedRounds} 轮</p>
             </div>
-            <p className="text-lg font-bold text-amber-700">{sessionStats.completedRounds} 轮</p>
-          </div>
+          )}
         </div>
       </motion.div>
 

@@ -13,6 +13,7 @@ export interface FocusHistoryRecord {
   completedRounds: number;      // 完成轮次
   mode: 'pomodoro' | 'countdown' | 'stopwatch'; // 专注模式
   isCompletedOnTime?: boolean;  // 按时完成 vs 提前结束
+  targetWorkSeconds?: number;   // 目标工作秒数 (用于展示倒计时/番茄钟的目标)
   tag?: string;                 // 标签
   linkedActivityId?: string;    // 关联活动 ID
   linkedActivityTitle?: string; // 关联活动标题（快照）
