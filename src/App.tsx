@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Settings } from 'lucide-react';
+import { Plus, ListTodo, Timer } from 'lucide-react';
 
 import { ViewType, CalendarEvent, DayInfo } from './types';
 import { useEvents } from './hooks/useEvents';
@@ -23,9 +23,10 @@ import EventDetail from './components/Event/EventDetail';
 import EventList from './components/Event/EventList';
 import EventManager from './components/EventManager/EventManager';
 import DeleteConfirmModal from './components/EventManager/DeleteConfirmModal';
+import FocusPage from './components/Focus/FocusPage';
 import './index.css';
 
-type PageType = 'calendar' | 'manager';
+type PageType = 'calendar' | 'manager' | 'focus';
 
 function App() {
   const [page, setPage] = useState<PageType>('calendar');
@@ -181,6 +182,11 @@ function App() {
     );
   }
 
+  // 专注页面
+  if (page === 'focus') {
+    return <FocusPage onBack={() => setPage('calendar')} events={events} onCheckIn={handleCheckIn} />;
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="max-w-6xl mx-auto px-4 py-8">
@@ -201,11 +207,20 @@ function App() {
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
+                onClick={() => setPage('focus')}
+                className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="专注"
+              >
+                <Timer className="w-5 h-5" />
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setPage('manager')}
                 className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                 title="活动管理"
               >
-                <Settings className="w-5 h-5" />
+                <ListTodo className="w-5 h-5" />
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.05 }}

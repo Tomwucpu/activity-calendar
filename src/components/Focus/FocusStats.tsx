@@ -1,0 +1,437 @@
+import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { 
+  ChevronLeft, ChevronRight, X, Target, Award,
+  Activity, Tag, BarChart2, PieChart, TrendingUp, TrendingDown,
+  Layers, Zap, Coffee
+} from 'lucide-react';
+import type { FocusHistoryRecord } from '../../hooks/useFocusHistory';
+
+// ==================== 工具函数 ====================
+
+function fmtDuration(seconds: number): string {
+  if (seconds === 0) return '0秒';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0 && m > 0) return `${h}小时${m}分`;
+  if (h > 0) return `${h}小时`;
+  if (m > 0) return `${m}分钟`;
+  return `${seconds}秒`;
+}
+
+function getDayString(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function getYesterday(dateStr: string): string {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() - 1);
+  return getDayString(d);
+}
+
+// 颜色映射
+const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f43f5e'];
+
+// ==================== 组件属性 ====================
+
+interface FocusStatsProps {
+  records: FocusHistoryRecord[];
+  onClose: () => void;
+}
+
+// ==================== 主组件 ====================
+
+const FocusStats: React.FC<FocusStatsProps> = ({ records, onClose }) => {
+  const [currentDate, setCurrentDate] = useState<string>(() => getDayString(new Date()));
+  const [showAllTags, setShowAllTags] = useState(false);
+
+  // ========== 数据计算 ==========
+
+  const {
+    todayRecords: _todayRecords,
+    yesterdayRecords: _yesterdayRecords,
+    totalSeconds,
+    yesterdayTotal,
+    sessionCount,
+    maxSession,
+    avgSession,
+    onTimeCount,
+    earlyCount,
+    yesterdayOnTimeRate,
+    tagStats,
+    hourlyDistribution,
+    continuousDuration,
+    earliestTime,
+    latestTime,
+    modePref,
+  } = useMemo(() => {
+    // 基础过滤
+    const finishedOnly = records.filter(r => r.status === 'finished');
+    const today = finishedOnly.filter(r => r.startTime.startsWith(currentDate));
+    
+    // 对比昨日数据
+    const yesterday = getYesterday(currentDate);
+    const yesterdayRecs = finishedOnly.filter(r => r.startTime.startsWith(yesterday));
+
+    // 核心指标
+    const tTotal = today.reduce((sum, r) => sum + r.totalWorkSeconds, 0);
+    const yTotal = yesterdayRecs.reduce((sum, r) => sum + r.totalWorkSeconds, 0);
+    const count = today.length;
+    const maxS = today.length > 0 ? Math.max(...today.map(r => r.totalWorkSeconds)) : 0;
+    const avgS = count > 0 ? Math.floor(tTotal / count) : 0;
+
+    // 完成状态（提前 vs 按时）
+    const onTime = today.filter(r => r.isCompletedOnTime).length;
+    const early = today.filter(r => r.isCompletedOnTime === false).length; // 不包括 abandoned
+    const yOnTime = yesterdayRecs.filter(r => r.isCompletedOnTime).length;
+    const yRate = yesterdayRecs.length > 0 ? (yOnTime / yesterdayRecs.length) * 100 : 0;
+
+    // 标签统计
+    const tMap: Record<string, number> = {};
+    today.forEach(r => {
+      const t = r.tag || '无标签';
+      tMap[t] = (tMap[t] || 0) + r.totalWorkSeconds;
+    });
+    const tagList = Object.entries(tMap)
+      .map(([name, dur]) => ({ name, duration: dur, percent: dur / tTotal }))
+      .sort((a, b) => b.duration - a.duration);
+
+    // 24小时分布
+    const hours = Array(24).fill(0);
+    today.forEach(r => {
+      const startH = new Date(r.startTime).getHours();
+      // 简单处理：将整个事件时间算在起始小时（也可平摊，这里简单起见）
+      hours[startH] += Math.floor(r.totalWorkSeconds / 60); // 存分钟数
+    });
+
+    // 连续专注时长（gap <= 15min 算连续）
+    let maxContinuous = 0;
+    if (today.length > 0) {
+      const sorted = [...today].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+      let currentSeq = sorted[0].totalWorkSeconds;
+      let lastEnd = new Date(sorted[0].endTime).getTime();
+      maxContinuous = currentSeq;
+
+      for (let i = 1; i < sorted.length; i++) {
+        const startT = new Date(sorted[i].startTime).getTime();
+        const gapMins = (startT - lastEnd) / 60000;
+        if (gapMins <= 15) {
+          currentSeq += sorted[i].totalWorkSeconds;
+        } else {
+          currentSeq = sorted[i].totalWorkSeconds;
+        }
+        lastEnd = new Date(sorted[i].endTime).getTime();
+        if (currentSeq > maxContinuous) maxContinuous = currentSeq;
+      }
+    }
+
+    // 最早最晚
+    let earliest = '--:--';
+    let latest = '--:--';
+    if (today.length > 0) {
+      const sortedByStart = [...today].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+      const first = new Date(sortedByStart[0].startTime);
+      earliest = `${String(first.getHours()).padStart(2,'0')}:${String(first.getMinutes()).padStart(2,'0')}`;
+      
+      const sortedByEnd = [...today].sort((a, b) => new Date(a.endTime).getTime() - new Date(b.endTime).getTime());
+      const last = new Date(sortedByEnd[sortedByEnd.length - 1].endTime);
+      latest = `${String(last.getHours()).padStart(2,'0')}:${String(last.getMinutes()).padStart(2,'0')}`;
+    }
+
+    // 模式偏好
+    const modeCounts = { pomodoro: 0, countdown: 0, stopwatch: 0 };
+    today.forEach(r => {
+      if (r.mode) modeCounts[r.mode]++;
+      else modeCounts.pomodoro++; // fallback
+    });
+    let topMode = '无记录';
+    let maxM = 0;
+    if (modeCounts.pomodoro > maxM) { maxM = modeCounts.pomodoro; topMode = '番茄时钟'; }
+    if (modeCounts.countdown > maxM) { maxM = modeCounts.countdown; topMode = '倒计时'; }
+    if (modeCounts.stopwatch > maxM) { maxM = modeCounts.stopwatch; topMode = '正计时'; }
+
+    return {
+      todayRecords: today,
+      yesterdayRecords: yesterdayRecs,
+      totalSeconds: tTotal,
+      yesterdayTotal: yTotal,
+      sessionCount: count,
+      maxSession: maxS,
+      avgSession: avgS,
+      onTimeCount: onTime,
+      earlyCount: early,
+      yesterdayOnTimeRate: yRate,
+      tagStats: tagList,
+      hourlyDistribution: hours,
+      continuousDuration: maxContinuous,
+      earliestTime: earliest,
+      latestTime: latest,
+      modePref: maxM > 0 ? topMode : '无记录',
+    };
+  }, [records, currentDate]);
+
+  // ========== UI 辅助变量 ==========
+
+  const totalCompleted = onTimeCount + earlyCount;
+  const currentRate = totalCompleted > 0 ? (onTimeCount / totalCompleted) * 100 : 0;
+  
+  const diffTotal = totalSeconds - yesterdayTotal;
+  const isTotalUp = diffTotal >= 0;
+  
+  const diffRate = currentRate - yesterdayOnTimeRate;
+  const isRateUp = diffRate >= 0;
+
+  // ========== 动作 ==========
+
+  const handlePrevDay = () => {
+    setCurrentDate(getYesterday(currentDate));
+  };
+  
+  const handleNextDay = () => {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + 1);
+    setCurrentDate(getDayString(d));
+  };
+
+  const isToday = currentDate === getDayString(new Date());
+
+  // ========== 渲染图表 ==========
+
+  // 1. 饼图 (SVG)
+  let cumulativePercent = 0;
+
+  return (
+    <div className="w-full h-full bg-gray-50 overflow-y-auto pb-20 shadow-2xl">
+      {/* Header */}
+      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-100 px-4 py-4 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+          <BarChart2 className="w-5 h-5 text-blue-500" />
+          专注统计
+        </h2>
+        <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onClose} className="p-2 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-500">
+          <X className="w-5 h-5" />
+        </motion.button>
+      </div>
+
+      <div className="p-5 space-y-6 max-w-lg mx-auto">
+        
+        {/* 日期选择 */}
+        <div className="flex items-center justify-between bg-white rounded-2xl p-2 shadow-sm border border-gray-100">
+          <button onClick={handlePrevDay} className="p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-xl transition-colors">
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <div className="flex-1 text-center font-semibold text-gray-700">
+            {isToday ? '今天' : currentDate}
+          </div>
+          <button onClick={handleNextDay} disabled={isToday} className={`p-2 rounded-xl transition-colors ${isToday ? 'text-gray-200 cursor-not-allowed' : 'text-gray-400 hover:text-blue-500 hover:bg-blue-50'}`}>
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* 核心指标 2x2 网格 */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* 累计时长 */}
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 p-4 rounded-2xl">
+            <div className="text-sm font-medium text-blue-600 mb-1">累计专注</div>
+            <div className="text-2xl font-bold text-blue-900 mb-2">{fmtDuration(totalSeconds)}</div>
+            <div className={`text-xs flex items-center gap-1 ${isTotalUp ? 'text-green-600' : 'text-amber-600'}`}>
+              {isTotalUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+              与昨日同相比 {isTotalUp ? '多' : '少'} {fmtDuration(Math.abs(diffTotal))}
+            </div>
+          </div>
+          
+          {/* 专注次数 */}
+          <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 p-4 rounded-2xl">
+            <div className="text-sm font-medium text-emerald-600 mb-1">专注次数</div>
+            <div className="text-2xl font-bold text-emerald-900 mb-2">{sessionCount} <span className="text-sm font-normal">次</span></div>
+            <div className="text-xs text-emerald-600/70 flex items-center gap-1">
+               平均 {fmtDuration(avgSession)} / 次
+            </div>
+          </div>
+          
+          {/* 最长单次 */}
+          <div className="bg-white border border-gray-150 p-4 rounded-2xl shadow-sm">
+            <div className="text-sm font-medium text-gray-500 mb-1">单次最长</div>
+            <div className="text-xl font-bold text-gray-800">{fmtDuration(maxSession)}</div>
+          </div>
+          
+          {/* 连续专注 */}
+          <div className="bg-white border border-gray-150 p-4 rounded-2xl shadow-sm">
+            <div className="text-sm font-medium text-gray-500 mb-1">最长连续专注</div>
+            <div className="text-xl font-bold text-gray-800">{fmtDuration(continuousDuration)}</div>
+          </div>
+        </div>
+
+        {/* 专注真实完成率 */}
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-150 relative overflow-hidden">
+          <div className="flex justify-between items-end mb-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <Target className="w-4 h-4 text-rose-500" />
+                <span className="text-sm font-bold text-gray-700">专注真实完成率</span>
+              </div>
+              <div className="text-3xl font-extrabold text-gray-800">{currentRate.toFixed(0)}<span className="text-lg text-gray-400">%</span></div>
+            </div>
+            <div className={`text-sm flex items-center gap-1 ${isRateUp ? 'text-green-500' : 'text-amber-500'}`}>
+              {isRateUp ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+              {Math.abs(diffRate).toFixed(1)}% vs 昨日
+            </div>
+          </div>
+
+          <div className="h-4 bg-gray-100 rounded-full overflow-hidden flex">
+            {totalCompleted > 0 && (
+              <>
+                <motion.div initial={{ width: 0 }} animate={{ width: `${currentRate}%` }} transition={{ duration: 1 }} className="bg-gradient-to-r from-rose-400 to-rose-500 h-full" />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${100 - currentRate}%` }} transition={{ duration: 1 }} className="bg-rose-200 h-full" />
+              </>
+            )}
+            {totalCompleted === 0 && <div className="w-full bg-gray-100" />}
+          </div>
+          <div className="flex justify-between mt-2 text-xs text-gray-500">
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500"></span> 按时完成 {onTimeCount}次</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-200"></span> 提前完成 {earlyCount}次</span>
+          </div>
+        </div>
+
+        {/* 属性展示 2列 */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3">
+            <div className="bg-indigo-100 p-2 rounded-lg text-indigo-500"><Tag className="w-4 h-4" /></div>
+            <div>
+              <p className="text-[10px] text-gray-400 font-medium">最多专注标签</p>
+              <p className="text-sm font-bold text-gray-700">{tagStats[0]?.name || '暂无'}</p>
+            </div>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3">
+            <div className="bg-orange-100 p-2 rounded-lg text-orange-500"><Layers className="w-4 h-4" /></div>
+            <div>
+              <p className="text-[10px] text-gray-400 font-medium">模式偏好</p>
+              <p className="text-sm font-bold text-gray-700">{modePref}</p>
+            </div>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3">
+            <div className="bg-cyan-100 p-2 rounded-lg text-cyan-500"><Zap className="w-4 h-4" /></div>
+            <div>
+              <p className="text-[10px] text-gray-400 font-medium">最早开始</p>
+              <p className="text-sm font-bold text-gray-700">{earliestTime}</p>
+            </div>
+          </div>
+          <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3">
+            <div className="bg-purple-100 p-2 rounded-lg text-purple-500"><Coffee className="w-4 h-4" /></div>
+            <div>
+              <p className="text-[10px] text-gray-400 font-medium">最晚结束</p>
+              <p className="text-sm font-bold text-gray-700">{latestTime}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* 标签占比分布 */}
+        {tagStats.length > 0 && (
+          <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-150">
+            <div className="flex items-center gap-2 mb-6">
+              <PieChart className="w-4 h-4 text-indigo-500" />
+              <span className="text-sm font-bold text-gray-700">标签占比分布</span>
+            </div>
+
+            <div className="flex flex-col items-center">
+              {/* Pie Chart SVG */}
+              <div className="relative w-40 h-40 mb-6 drop-shadow-md">
+                <svg viewBox="0 0 100 100" className="w-full h-full transform -rotate-90">
+                  {tagStats.map((tag, i) => {
+                    const strokeDasharray = `${tag.percent * 314} 314`; // 2 * PI * R (R=50) -> ~314
+                    const strokeDashoffset = -(cumulativePercent * 314);
+                    cumulativePercent += tag.percent;
+                    return (
+                      <circle
+                        key={tag.name}
+                        cx="50" cy="50" r="25"
+                        fill="transparent"
+                        stroke={COLORS[i % COLORS.length]}
+                        strokeWidth="50"
+                        strokeDasharray={strokeDasharray}
+                        strokeDashoffset={strokeDashoffset}
+                        className="transition-all duration-500 ease-out hover:opacity-80 cursor-pointer"
+                      />
+                    );
+                  })}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white rounded-full m-8 shadow-inner">
+                  <span className="text-xs text-gray-400">总计</span>
+                  <span className="text-sm font-bold text-gray-700">{fmtDuration(totalSeconds)}</span>
+                </div>
+              </div>
+
+              {/* 标签列表 */}
+              <div className="w-full space-y-3">
+                {tagStats.slice(0, showAllTags ? tagStats.length : 1).map((tag, i) => (
+                  <div key={tag.name} className="flex flex-col gap-1">
+                    <div className="flex justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                        <span className="font-medium text-gray-700">{tag.name}</span>
+                        {i === 0 && <Award className="w-3 h-3 text-amber-500 ml-1" />}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold text-gray-800">{fmtDuration(tag.duration)}</span>
+                        <span className="w-10 text-right text-gray-400 text-xs">{(tag.percent * 100).toFixed(1)}%</span>
+                      </div>
+                    </div>
+                    {/* 细横条 */}
+                    <div className="w-full h-1 bg-gray-100 rounded-full overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }} animate={{ width: `${tag.percent * 100}%` }}
+                        className="h-full rounded-full"
+                        style={{ backgroundColor: COLORS[i % COLORS.length] }}
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                {tagStats.length > 1 && (
+                  <button onClick={() => setShowAllTags(!showAllTags)} className="w-full py-2 text-xs font-medium text-blue-500 hover:bg-blue-50 rounded-lg transition-colors mt-2">
+                    {showAllTags ? '收起排名' : '查看全部排名'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 24h专注时段分布 */}
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-150 relative">
+          <div className="flex items-center gap-2 mb-6">
+            <Activity className="w-4 h-4 text-teal-500" />
+            <span className="text-sm font-bold text-gray-700">24h 专注时段分布 (分钟)</span>
+          </div>
+          
+          <div className="h-32 flex items-end justify-between gap-[2px]">
+            {hourlyDistribution.map((mins, h) => {
+              const maxMins = Math.max(...hourlyDistribution) || 1;
+              const heightPercent = (mins / maxMins) * 100;
+              return (
+                <div key={h} className="group flex flex-col items-center flex-1 h-full justify-end relative">
+                  {/* Tooltip */}
+                  {mins > 0 && (
+                    <div className="opacity-0 group-hover:opacity-100 absolute -top-8 bg-gray-800 text-white text-[10px] py-1 px-2 rounded pointer-events-none whitespace-nowrap z-10 transition-opacity">
+                      {h}:00 - {mins}m
+                    </div>
+                  )}
+                  <motion.div 
+                    initial={{ height: 0 }} animate={{ height: `${heightPercent}%` }} transition={{ duration: 0.5, delay: h * 0.02 }}
+                    className="w-full bg-teal-400 rounded-t-sm group-hover:bg-teal-500 transition-colors"
+                  />
+                  <div className="mt-2 text-[8px] text-gray-400 rotate-0">
+                    {h % 4 === 0 ? String(h).padStart(2,'0') : ''}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+export default FocusStats;

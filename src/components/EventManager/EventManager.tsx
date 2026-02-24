@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Plus, Search, Filter, CheckCircle2, Clock } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Filter, CheckCircle2, Clock, ChevronDown } from 'lucide-react';
 import { CalendarEvent, EventCategory, CATEGORY_LABELS } from '../../types';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isBefore, startOfDay } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import { getDateRange, isCheckedInOnDate, getCheckInTime } from '../../utils/dateUtils';
 import Modal from '../common/Modal';
@@ -33,19 +33,41 @@ const EventManager: React.FC<EventManagerProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<EventCategory | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<'ongoing' | 'ended'>('ongoing');
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+  
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
 
   const filteredEvents = useMemo(() => {
+    const today = startOfDay(new Date());
+    
     return events.filter((event) => {
+      // 1. 搜索词匹配
       const matchesSearch = event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (event.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
+      
+      // 2. 分类匹配
       const matchesCategory = categoryFilter === 'all' || event.category === categoryFilter;
-      return matchesSearch && matchesCategory;
+      
+      // 3. 状态匹配 (进行中/已结束)
+      let matchesStatus = false;
+      const compareDate = event.endDate ? parseISO(event.endDate) : parseISO(event.date);
+      
+      // 如果结束日期(或当天)在此刻之前，算作已结束
+      const isEnded = isBefore(compareDate, today);
+      
+      if (statusFilter === 'ended') {
+        matchesStatus = isEnded;
+      } else {
+        matchesStatus = !isEnded;
+      }
+
+      return matchesSearch && matchesCategory && matchesStatus;
     }).sort((a, b) => a.date.localeCompare(b.date));
-  }, [events, searchQuery, categoryFilter]);
+  }, [events, searchQuery, categoryFilter, statusFilter]);
 
   const handleEdit = (event: CalendarEvent) => {
     setSelectedEvent(event);
@@ -149,29 +171,107 @@ const EventManager: React.FC<EventManagerProps> = ({
           </div>
 
           <div className="flex gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            {/* 搜索框不变 */}
+            <div className="flex-1 relative group">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary-500 transition-colors" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="搜索活动..."
-                className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
+                placeholder="搜索名称或描述..."
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 hover:border-gray-300 rounded-xl focus:ring-4 focus:ring-primary-500/10 focus:border-primary-500 outline-none transition-all text-sm shadow-sm"
               />
             </div>
+            
+            {/* 自定义筛选下拉菜单 */}
             <div className="relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as EventCategory | 'all')}
-                className="pl-10 pr-8 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all appearance-none cursor-pointer"
+              <button
+                onClick={() => setIsCategoryOpen(!isCategoryOpen)}
+                className="flex items-center gap-2 pl-4 pr-3 py-2.5 bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50 rounded-xl focus:ring-4 focus:ring-primary-500/10 outline-none transition-all text-sm font-medium text-gray-700 shadow-sm min-w-[140px] justify-between"
               >
-                <option value="all">全部分类</option>
-                {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>{label}</option>
-                ))}
-              </select>
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-gray-400" />
+                  <span>{categoryFilter === 'all' ? '全部分类' : CATEGORY_LABELS[categoryFilter]}</span>
+                </div>
+                <motion.div
+                  animate={{ rotate: isCategoryOpen ? 180 : 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <ChevronDown className="w-4 h-4 text-gray-400" />
+                </motion.div>
+              </button>
+
+              <AnimatePresence>
+                {isCategoryOpen && (
+                  <>
+                    <div 
+                      className="fixed inset-0 z-10" 
+                      onClick={() => setIsCategoryOpen(false)} 
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute right-0 top-full mt-2 w-48 bg-white/90 backdrop-blur-xl border border-gray-100 rounded-2xl shadow-xl shadow-gray-200/50 overflow-hidden z-20 py-1.5 p-1.5"
+                    >
+                      <button
+                        onClick={() => { setCategoryFilter('all'); setIsCategoryOpen(false); }}
+                        className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors flex items-center justify-between ${
+                          categoryFilter === 'all' ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        全部分类
+                        {categoryFilter === 'all' && <CheckCircle2 className="w-4 h-4" />}
+                      </button>
+                      <div className="h-px bg-gray-100 my-1 mx-2" />
+                      {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+                        <button
+                          key={key}
+                          onClick={() => { setCategoryFilter(key as EventCategory); setIsCategoryOpen(false); }}
+                          className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors flex items-center justify-between ${
+                            categoryFilter === key ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50'
+                          }`}
+                        >
+                          {label}
+                          {categoryFilter === key && <CheckCircle2 className="w-4 h-4" />}
+                        </button>
+                      ))}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
             </div>
+          </div>
+          
+          {/* 状态类别切换 Tabs (进行中/已结束) */}
+          <div className="mt-6 flex border-b border-gray-200">
+            <button
+              onClick={() => setStatusFilter('ongoing')}
+              className={`pb-3 px-4 text-sm font-medium transition-colors relative ${statusFilter === 'ongoing' ? 'text-primary-600' : 'text-gray-500 hover:text-gray-800'}`}
+            >
+              进行中 (Ongoing)
+              {statusFilter === 'ongoing' && (
+                <motion.div 
+                  layoutId="status-tab" 
+                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600 rounded-t-full" 
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                />
+              )}
+            </button>
+            <button
+              onClick={() => setStatusFilter('ended')}
+              className={`pb-3 px-4 text-sm font-medium transition-colors relative flex items-center gap-2 ${statusFilter === 'ended' ? 'text-primary-600' : 'text-gray-500 hover:text-gray-800'}`}
+            >
+              已结束 (Ended)
+              {statusFilter === 'ended' && (
+                <motion.div 
+                  layoutId="status-tab" 
+                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600 rounded-t-full" 
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                />
+              )}
+            </button>
           </div>
         </motion.header>
 
@@ -186,7 +286,7 @@ const EventManager: React.FC<EventManagerProps> = ({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
               <p className="text-gray-400 text-lg">
-                {searchQuery || categoryFilter !== 'all' ? '没有找到匹配的活动' : '暂无活动，点击上方按钮添加'}
+                {searchQuery || categoryFilter !== 'all' ? '没有找到匹配的活动' : `没有${statusFilter === 'ongoing' ? '正在进行' : '已结束'}的活动`}
               </p>
             </motion.div>
           ) : (
