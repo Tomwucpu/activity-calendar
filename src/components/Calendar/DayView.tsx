@@ -2,12 +2,13 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, isToday } from "date-fns";
 import { zhCN } from "date-fns/locale";
-import { DayInfo, CalendarEvent, CATEGORY_LABELS } from "../../types";
+import { DayInfo, CATEGORY_LABELS } from "../../types";
 import {
   sortEventsByTime,
   isCheckedInOnDate,
   formatDate,
 } from "../../utils/dateUtils";
+import { useSettings } from "../../hooks/useSettings";
 import {
   Check,
   Clock,
@@ -33,8 +34,9 @@ const DayView: React.FC<DayViewProps> = ({
   onCheckIn,
   onUncheckIn,
 }) => {
+  const { settings } = useSettings();
   const [viewMode, setViewMode] = useState<"timeline" | "checklist" | "schedule">(
-    "schedule",
+    settings.defaultDayViewMode,
   );
   const dateStr = formatDate(dayInfo.date);
 

@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, ListTodo, Timer } from 'lucide-react';
+import { Plus, ListTodo, Timer, Settings } from 'lucide-react';
 
 import { ViewType, CalendarEvent, DayInfo } from './types';
 import { useEvents } from './hooks/useEvents';
@@ -24,14 +24,17 @@ import EventList from './components/Event/EventList';
 import EventManager from './components/EventManager/EventManager';
 import DeleteConfirmModal from './components/EventManager/DeleteConfirmModal';
 import FocusPage from './components/Focus/FocusPage';
+import SettingsModal from './components/Settings/SettingsModal';
+import { useSettings } from './hooks/useSettings';
 import './index.css';
 
 type PageType = 'calendar' | 'manager' | 'focus';
 
 function App() {
+  const { settings } = useSettings();
   const [page, setPage] = useState<PageType>('calendar');
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [currentView, setCurrentView] = useState<ViewType>('month');
+  const [currentView, setCurrentView] = useState<ViewType>(settings.defaultMainView);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -39,6 +42,7 @@ function App() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDayEventsModalOpen, setIsDayEventsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
@@ -204,6 +208,15 @@ function App() {
             </div>
             <div className="flex items-center gap-4">
               <ViewSwitcher currentView={currentView} onViewChange={setCurrentView} />
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsSettingsModalOpen(true)}
+                className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="设置"
+              >
+                <Settings className="w-5 h-5" />
+              </motion.button>
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -382,6 +395,11 @@ function App() {
             setIsDeleteModalOpen(false);
             setSelectedEventId(null);
           }}
+        />
+
+        <SettingsModal
+          isOpen={isSettingsModalOpen}
+          onClose={() => setIsSettingsModalOpen(false)}
         />
       </div>
     </div>

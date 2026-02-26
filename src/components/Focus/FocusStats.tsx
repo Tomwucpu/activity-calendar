@@ -217,11 +217,11 @@ const FocusStats: React.FC<FocusStatsProps> = ({ records, onClose }) => {
     if (currentList.length > 0) {
       const sortedByStart = [...currentList].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
       const first = new Date(sortedByStart[0].startTime);
-      earliest = `${String(first.getHours()).padStart(2,'0')}:${String(first.getMinutes()).padStart(2,'0')}`;
+      earliest = viewMode === 'day' ? format(first, 'HH:mm') : format(first, 'yyyy-MM-dd HH:mm');
       
       const sortedByEnd = [...currentList].sort((a, b) => new Date(a.endTime).getTime() - new Date(b.endTime).getTime());
       const last = new Date(sortedByEnd[sortedByEnd.length - 1].endTime);
-      latest = `${String(last.getHours()).padStart(2,'0')}:${String(last.getMinutes()).padStart(2,'0')}`;
+      latest = viewMode === 'day' ? format(last, 'HH:mm') : format(last, 'yyyy-MM-dd HH:mm');
     }
 
     // 模式偏好
@@ -416,35 +416,35 @@ const FocusStats: React.FC<FocusStatsProps> = ({ records, onClose }) => {
             </div>
           </div>
 
-          {/* 属性展示 2列 (仅在 Day 和 Week 视图中展示) */}
-          {['day', 'week'].includes(viewMode) && (
+          {/* 属性展示 2列*/}
+          {['day', 'week', 'month', 'year'].includes(viewMode) && (
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3 border border-gray-100 cursor-default hover:shadow-sm transition-shadow">
+              <div className="bg-white p-3 rounded-xl flex items-center gap-3 border border-gray-150 cursor-default hover:shadow-sm transition-shadow">
                 <div className="bg-indigo-100 p-2 rounded-lg text-indigo-500"><Tag className="w-4 h-4" /></div>
                 <div>
                   <p className="text-[10px] text-gray-400 font-medium">最多专注标签</p>
                   <p className="text-sm font-bold text-gray-700 truncate max-w-[80px]">{tagStats[0]?.name || '暂无'}</p>
                 </div>
               </div>
-              <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3 border border-gray-100 cursor-default hover:shadow-sm transition-shadow">
+              <div className="bg-white p-3 rounded-xl flex items-center gap-3 border border-gray-150 cursor-default hover:shadow-sm transition-shadow">
                 <div className="bg-orange-100 p-2 rounded-lg text-orange-500"><Layers className="w-4 h-4" /></div>
                 <div>
                   <p className="text-[10px] text-gray-400 font-medium">模式偏好</p>
                   <p className="text-sm font-bold text-gray-700">{modePref}</p>
                 </div>
               </div>
-              <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3 border border-gray-100 cursor-default hover:shadow-sm transition-shadow">
+              <div className="bg-white p-3 rounded-xl flex items-center gap-3 border border-gray-150 cursor-default hover:shadow-sm transition-shadow">
                 <div className="bg-cyan-100 p-2 rounded-lg text-cyan-500"><Zap className="w-4 h-4" /></div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[10px] text-gray-400 font-medium">最早开始</p>
-                  <p className="text-sm font-bold text-gray-700">{earliestTime}</p>
+                  <p className={`font-bold text-gray-700 truncate ${earliestTime.length > 5 ? 'text-xs tracking-tight' : 'text-sm'}`}>{earliestTime}</p>
                 </div>
               </div>
-              <div className="bg-gray-50 p-3 rounded-xl flex items-center gap-3 border border-gray-100 cursor-default hover:shadow-sm transition-shadow">
+              <div className="bg-white p-3 rounded-xl flex items-center gap-3 border border-gray-150 cursor-default hover:shadow-sm transition-shadow">
                 <div className="bg-purple-100 p-2 rounded-lg text-purple-500"><Coffee className="w-4 h-4" /></div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[10px] text-gray-400 font-medium">最晚结束</p>
-                  <p className="text-sm font-bold text-gray-700">{latestTime}</p>
+                  <p className={`font-bold text-gray-700 truncate ${latestTime.length > 5 ? 'text-xs tracking-tight' : 'text-sm'}`}>{latestTime}</p>
                 </div>
               </div>
             </div>

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { format, isAfter, startOfDay, isSameDay } from "date-fns";
 import { DayInfo, CalendarEvent } from "../../types";
 import { formatDate, isCheckedInOnDate } from "../../utils/dateUtils";
+import { useSettings } from "../../hooks/useSettings";
 import { Check, Calendar as CalendarIcon, AlignLeft, X, Clock } from "lucide-react";
 
 interface MonthViewProps {
@@ -18,10 +19,13 @@ const MonthView: React.FC<MonthViewProps> = ({
   onDateClick,
   onEventClick,
 }) => {
+  const { settings } = useSettings();
   const [viewMode, setViewMode] = useState<"calendar" | "matrix" | "duration">(
-    "calendar",
+    settings.defaultMonthViewMode,
   );
-  const [durationDisplayMode, setDurationDisplayMode] = useState<"list" | "calendar">("list");
+  const [durationDisplayMode, setDurationDisplayMode] = useState<"list" | "calendar">(
+    settings.defaultDurationDisplayMode,
+  );
   const today = startOfDay(new Date());
 
   // Extracted logic for generating Habit Matrix data from flat calendar days
