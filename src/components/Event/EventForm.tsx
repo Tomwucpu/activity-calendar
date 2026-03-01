@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { differenceInDays, addDays, addMonths, addYears, parseISO, startOfDay, isSameDay } from 'date-fns';
-import { zhCN } from 'date-fns/locale';
+import { differenceInDays, addDays, addMonths, addYears, parseISO, startOfDay } from 'date-fns';
 import { CalendarEvent, EventCategory, EVENT_COLORS, CATEGORY_LABELS, CATEGORY_COLORS } from '../../types';
 import { formatDate } from '../../utils/dateUtils';
 import { Clock, Calendar as CalendarIcon, Target } from 'lucide-react';

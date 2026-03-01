@@ -14,9 +14,7 @@ import {
   parseISO,
   differenceInDays,
   isBefore,
-  isAfter,
-  max,
-  min,
+  isAfter
 } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import { DayInfo, WeekInfo, CalendarEvent } from '../types';
@@ -31,7 +29,6 @@ export interface EventStats {
 }
 
 export const calculateEventStats = (event: CalendarEvent): EventStats => {
-  const startDate = parseISO(event.date);
   const today = new Date();
   const endDate = event.endDate ? parseISO(event.endDate) : null;
   
@@ -42,7 +39,6 @@ export const calculateEventStats = (event: CalendarEvent): EventStats => {
   const dates = getDateRange(event.date, formatDate(effectiveEndDate));
   
   let checkedDays = 0;
-  let currentStreak = 0;
   let maxStreak = 0;
   let tempStreak = 0;
 

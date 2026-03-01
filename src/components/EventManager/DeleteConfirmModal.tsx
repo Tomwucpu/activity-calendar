@@ -25,6 +25,12 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
 
   const SLIDE_THRESHOLD = 0.7;
 
+  const handleCancel = useCallback(() => {
+    if (!showDeleteAnimation) {
+      onCancel();
+    }
+  }, [onCancel, showDeleteAnimation]);
+
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') handleCancel();
@@ -39,7 +45,7 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       document.removeEventListener('keydown', handleEscape);
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen]);
+  }, [isOpen, handleCancel]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -48,12 +54,6 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       setShowDeleteAnimation(false);
     }
   }, [isOpen]);
-
-  const handleCancel = useCallback(() => {
-    if (!showDeleteAnimation) {
-      onCancel();
-    }
-  }, [onCancel, showDeleteAnimation]);
 
   const handleMouseDown = () => {
     setIsSliding(true);
