@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Primary app blue gradient for calendar header -->
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    <!-- Smooth top highlight on blue header -->
+    <linearGradient id="headerShine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Binding rings metallic-slate gradient (visible on both light and dark backgrounds) -->
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#64748B" />
+      <stop offset="45%" stop-color="#475569" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+
+    <!-- Calendar card surface -->
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F8FAFC" />
+    </linearGradient>
+
+    <!-- Check-in emerald badge gradient -->
+    <linearGradient id="checkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="45%" stop-color="#22C55E" />
+      <stop offset="100%" stop-color="#16A34A" />
+    </linearGradient>
+
+    <!-- Soft drop shadow for calendar card -->
+    <filter id="cardShadow" x="-12%" y="-12%" width="128%" height="132%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.20" />
+    </filter>
+
+    <!-- Soft drop shadow for check-in badge -->
+    <filter id="badgeShadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#064E3B" flood-opacity="0.26" />
+    </filter>
+
+    <clipPath id="cardClip">
+      <rect x="44" y="72" width="400" height="374" rx="64" />
+    </clipPath>
+  </defs>
+
+  <!-- Calendar Card Body -->
+  <g filter="url(#cardShadow)">
+    <rect x="44" y="72" width="400" height="374" rx="64" fill="url(#cardGrad)" />
+  </g>
+
+  <!-- Calendar Header Band (clipped to card) -->
+  <g clip-path="url(#cardClip)">
+    <rect x="44" y="72" width="400" height="104" fill="url(#headerGrad)" />
+    <rect x="44" y="72" width="400" height="104" fill="url(#headerShine)" />
+  </g>
+
+  <!-- Crisp border around calendar card so white sheet stands out on light backgrounds -->
+  <rect x="44" y="72" width="400" height="374" rx="64" fill="none" stroke="#CBD5E1" stroke-width="6" />
+
+  <!-- Binding ring sockets in header -->
+  <circle cx="150" cy="112" r="22" fill="#1E3A8A" fill-opacity="0.45" />
+  <circle cx="338" cy="112" r="22" fill="#1E3A8A" fill-opacity="0.45" />
+
+  <!-- Calendar Binding Rings -->
+  <rect x="132" y="32" width="36" height="84" rx="18" fill="url(#ringGrad)" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="3" />
+  <rect x="320" y="32" width="36" height="84" rx="18" fill="url(#ringGrad)" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="3" />
+
+  <!-- Activity Bars & Calendar Grid Dots (matching app category colors) -->
+  <!-- Row 1: Work (Blue duration bar) + Sport (Orange) -->
+  <rect x="92" y="214" width="172" height="44" rx="22" fill="#3B82F6" />
+  <rect x="284" y="214" width="112" height="44" rx="22" fill="#F97316" />
+
+  <!-- Row 2: Study (Purple) + Life (Green) -->
+  <rect x="92" y="282" width="100" height="44" rx="22" fill="#A855F7" />
+  <rect x="212" y="282" width="124" height="44" rx="22" fill="#22C55E" />
+
+  <!-- Row 3: Subtle day cells -->
+  <circle cx="114" cy="374" r="17" fill="#CBD5E1" />
+  <circle cx="180" cy="374" r="17" fill="#E2E8F0" />
+  <circle cx="246" cy="374" r="17" fill="#E2E8F0" />
+
+  <!-- Check-In Emerald Badge (bottom-right) with crisp white halo -->
+  <g filter="url(#badgeShadow)">
+    <circle cx="386" cy="382" r="96" fill="#FFFFFF" />
+  </g>
+  <circle cx="386" cy="382" r="80" fill="url(#checkGrad)" />
+  <path
+    d="M346 383 L373 410 L428 355"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

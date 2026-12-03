@@ -26,6 +26,7 @@ import DeleteConfirmModal from './components/EventManager/DeleteConfirmModal';
 import FocusPage from './components/Focus/FocusPage';
 import SettingsModal from './components/Settings/SettingsModal';
 import { useSettings } from './hooks/useSettings';
+import logo from './logo.svg';
 import './index.css';
 
 type PageType = 'calendar' | 'manager' | 'focus';
@@ -200,11 +201,18 @@ function App() {
           className="mb-8"
         >
           <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">活动日历</h1>
-              <p className="text-gray-500 mt-1">
-                今日 {stats.todayTotal} 个活动，已完成 {stats.todayCheckedIn} 个
-              </p>
+            <div className="flex items-center gap-3.5">
+              <img
+                src={logo}
+                alt="活动日历图标"
+                className="w-11 h-11 shrink-0 select-none drop-shadow-sm"
+              />
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">活动日历</h1>
+                <p className="text-gray-500 mt-1">
+                  今日 {stats.todayTotal} 个活动，已完成 {stats.todayCheckedIn} 个
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <ViewSwitcher currentView={currentView} onViewChange={setCurrentView} />
